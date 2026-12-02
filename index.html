@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JIT Pay – crypto to merchant demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f5f2;--card:#fff;--ink:#14272a;--mute:#5c6e70;--line:#d5dcd7;--acc:#0e7c6b;--accbg:#dff1ec;--warn:#b4380c;--warnbg:#fbe9e1}
+:root:not([data-theme="light"]){}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1c;--card:#172427;--ink:#e8f0ee;--mute:#92a6a8;--line:#2a3b3e;--acc:#4fd1b5;--accbg:#18362f;--warn:#ff9a70;--warnbg:#3a2018}}
+:root[data-theme="dark"]{--bg:#0f1a1c;--card:#172427;--ink:#e8f0ee;--mute:#92a6a8;--line:#2a3b3e;--acc:#4fd1b5;--accbg:#18362f;--warn:#ff9a70;--warnbg:#3a2018}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+h1{font-size:26px}
+.demo{font-size:12.5px;color:var(--mute);margin:0 0 16px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:17px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+textarea,select,input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:84px;word-break:break-all}
+button.b{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 13px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme="dark"] button.p{color:#06231d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.p{color:#06231d}}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.kv:last-child{border:0}.kv span:first-child{color:var(--mute)}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--accbg);color:var(--acc)}
+.pill.bad{background:var(--warnbg);color:var(--warn)}
+.msg{padding:9px 12px;border-radius:8px;font-size:13.5px;margin-top:10px}
+.msg.bad{background:var(--warnbg);color:var(--warn)}.msg.ok{background:var(--accbg);color:var(--acc)}
+.pipe{list-style:none;margin:0;padding:0}
+.pipe li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:8px 0;align-items:start;opacity:.45}
+.pipe li.on{opacity:1}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);margin-top:3px}
+.pipe li.on .dot{background:var(--acc);border-color:var(--acc)}
+.pipe small{display:block;color:var(--mute);font-size:12px;font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+.ms{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--mute)}
+.big{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:30px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:760px){.stats{grid-template-columns:1fr 1fr}}
+.stats .card span{font-size:12.5px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+[hidden]{display:none!important}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1;min-width:110px}
+.seg button[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+video{width:100%;max-height:260px;background:#000;border-radius:8px;object-fit:cover}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mute);font-size:13.5px}
+.drop.on{border-color:var(--acc);background:var(--accbg)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>JIT Pay</h1><span class="pill">Demo mode</span></header>
+<p class="demo">Scan a DuitNow-style QR and the merchant is paid instantly from the user’s own Wise balance. In the background, the user’s exchange sells crypto and sends MYR to that same Wise account, so the balance refills itself. The platform never holds funds. QR parsing, rules and the state machine are live code. Exchange, Wise and prices are mocked.</p>
+<div class="tabs" role="tablist">
+<button role="tab" aria-selected="true" id="t1">Pay</button>
+<button role="tab" aria-selected="false" id="t2">Operations</button>
+</div>
+
+<section id="p1">
+<div class="grid">
+<div class="card">
+<h2>1. Choose who to pay</h2>
+<div class="seg" role="group" aria-label="Payment method">
+<button class="b" id="m1" aria-pressed="true">Scan QR</button>
+<button class="b" id="m2" aria-pressed="false">Upload or paste</button>
+<button class="b" id="m3" aria-pressed="false">Enter details</button>
+</div>
+<div id="pn1">
+<video id="cam" playsinline muted hidden></video>
+<p class="hint" id="camMsg">Press Scan QR to open your camera.</p>
+</div>
+<div id="pn2" hidden>
+<div class="drop" id="drop"><input type="file" id="file" accept="image/*" hidden><button class="b" id="pick">Choose a QR image</button><p style="margin:8px 0 0">or paste an image (Ctrl+V / Cmd+V) or drop one here</p></div>
+<div class="row"><button class="b" data-qr="0">Sample: Kopitiam, RM 18.50</button><button class="b" data-qr="1">Sample: Pasar Mini, RM 42.00</button><button class="b" data-qr="2">Sample: tampered code</button></div>
+<label for="qr">Or paste the QR text</label>
+<textarea id="qr" spellcheck="false"></textarea>
+</div>
+<div id="pn3" hidden>
+<label for="rtype">Pay to</label>
+<select id="rtype"><option value="phone">Phone number</option><option value="duitnow">DuitNow ID (NRIC, passport or business no.)</option><option value="bank">Bank account number</option><option value="wise">Wise ID (@wisetag)</option></select>
+<label for="rval" id="rlab">Phone number</label>
+<input id="rval" autocomplete="off" inputmode="text" placeholder="e.g. 012-345 6789">
+<div id="bankrow" hidden><label for="rbank">Bank</label><select id="rbank"><option>Maybank</option><option>CIMB</option><option>Public Bank</option><option>RHB</option><option>Hong Leong</option><option>AmBank</option><option>Bank Islam</option><option>Other</option></select></div>
+<label for="rname">Recipient name (optional)</label>
+<input id="rname" autocomplete="off">
+<label for="ramt">Amount (MYR)</label>
+<input id="ramt" inputmode="decimal" placeholder="e.g. 25.00">
+<div class="row"><button class="b p" id="use">Use these details</button></div>
+</div>
+<canvas id="cv" hidden></canvas>
+<div id="qrout"></div>
+<div id="quote" style="margin-top:12px"></div>
+<div class="row"><button class="b p" id="go" disabled>Confirm and pay</button></div>
+</div>
+<div class="card">
+<h2>2. Order progress</h2>
+<div id="idem" class="ms" style="margin-bottom:6px">No order yet</div>
+<ol class="pipe" id="pipe"></ol>
+<div id="result"></div>
+</div>
+</div>
+</section>
+<section id="p2" hidden>
+<div class="stats">
+<div class="card"><span>Funds held by platform</span><div class="big" id="sFloat"></div></div>
+<div class="card"><span>User’s Wise balance</span><div class="big" id="sWise"></div></div>
+<div class="card"><span>Paid to merchants</span><div class="big" id="sVol"></div></div>
+<div class="card"><span>Service fees earned</span><div class="big" id="sRev"></div></div>
+</div>
+<div class="grid" style="margin-bottom:16px">
+<div class="card"><h2>Auto top-up rules</h2>
+<div class="kv"><span>Top up when Wise balance is below</span><span>RM 100</span></div>
+<div class="kv"><span>Refill up to</span><span>RM 300</span></div>
+<div class="kv"><span>Max per payment</span><span>RM 500</span></div>
+<div class="kv"><span>Service fee</span><span>0.80%</span></div>
+<label for="ex">Top-up exchange</label>
+<select id="ex"><option>Luno</option><option>Hata</option></select>
+<label for="coin">Top-up coin</label>
+<select id="coin"></select>
+<div class="row"><button class="b" id="manual">Top up now</button></div></div>
+<div class="card"><h2>Mock balances</h2><div id="bals"></div></div>
+</div>
+<div class="card"><h2>Orders</h2><div class="scroll"><table><thead><tr><th>Order</th><th>Merchant</th><th>MYR</th><th>Paid in</th><th>Top-up</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="none" class="demo" style="margin-top:10px">No orders yet. Make a payment on the Pay tab.</p></div>
+</section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+const FEE=.008,EXF=.002,TRIG=100,TARGET=300,MAXPAY=500;
+const PX={BTC:380000,ETH:14000,USDT:4.45};
+const state={wise:120,transit:0,bal:{BTC:0.05,ETH:1.2,USDT:500},orders:[],cur:null,busy:false};
+const $=id=>document.getElementById(id);
+const tlv=(t,v)=>t+String(v.length).padStart(2,"0")+v;
+function crc(s){let c=0xffff;for(const ch of s){c^=ch.charCodeAt(0)<<8;for(let i=0;i<8;i++)c=c&0x8000?((c<<1)^0x1021)&0xffff:(c<<1)&0xffff}return c.toString(16).toUpperCase().padStart(4,"0")}
+function mk(name,amt){const b=tlv("00","01")+tlv("01","12")+tlv("26",tlv("00","A000000615")+tlv("01","1234567890"))+tlv("52","5812")+tlv("53","458")+tlv("54",amt.toFixed(2))+tlv("58","MY")+tlv("59",name)+"6304";return b+crc(b)}
+const SAMPLES=[mk("KOPITIAM AH HOCK",18.5),mk("PASAR MINI SDN BHD",42),mk("KOPITIAM AH HOCK",18.5).replace("18.50","98.50")];
+function parseTLV(s){const o={};let i=0;while(i<s.length){const t=s.slice(i,i+2),l=parseInt(s.slice(i+2,i+4),10);if(isNaN(l))break;o[t]=s.slice(i+4,i+4+l);i+=4+l}return o}
+function parseQR(p){p=p.trim();if(p.length<20)return{err:"That doesn’t look like a payment QR."};const t=parseTLV(p);
+if(crc(p.slice(0,-4))!==p.slice(-4).toUpperCase())return{err:"Checksum failed. This code was altered, so payment is blocked."};
+if(t["53"]!=="458")return{err:"Only MYR codes are supported."};
+if(!t["54"])return{err:"This code has no fixed amount. Ask the merchant for an amount code."};
+return{name:t["59"],amount:Number(t["54"]),acct:parseTLV(t["26"]||"")["01"]||"n/a"}}
+const rm=n=>"RM "+n.toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+const price=c=>PX[c]*(1+Math.sin(Date.now()/9000+c.length)*.004);
+let qrInfo=null;
+function showTarget(r){qrInfo=r.err?null:r;
+$("qrout").innerHTML=r.err?`<div class="msg bad">${r.err}</div>`:`<div class="msg ok">${r.via||"Checksum valid"}</div><div class="kv"><span>${r.manual?"Recipient":"Merchant"}</span><span>${r.name}</span></div>${r.manual?`<div class="kv"><span>${r.label}</span><span>${r.acct}</span></div>`:`<div class="kv"><span>Account ref</span><span>${r.acct}</span></div>`}<div class="kv"><span>Amount</span><span>${rm(r.amount)}</span></div>`;
+makeQuote()}
+function readQR(){showTarget(parseQR($("qr").value))}
+function makeQuote(){const b=$("go");if(!qrInfo){$("quote").innerHTML="";b.disabled=true;return}
+const a=qrInfo.amount;let w="";
+if(a>MAXPAY)w="Above the RM 500 limit for this demo.";else if(a>state.wise)w="Your Wise balance is "+rm(state.wise)+". Wait for the top-up or use Top up now on the Operations tab.";
+$("quote").innerHTML=`<div class="kv"><span>Merchant receives</span><span>${rm(a)}</span></div><div class="kv"><span>Paid from your Wise</span><span>${rm(state.wise)} to ${rm(state.wise-a)}</span></div><div class="kv"><span>Service fee</span><span>${rm(a*FEE)}</span></div><div class="kv"><span>Auto top-up</span><span>${state.wise-a<TRIG?"Will start after payment":"Not needed"}</span></div>`+(w?`<div class="msg bad">${w}</div>`:"");
+b.disabled=!!w||state.busy}
+const STEPS=["QR_SCANNED","QUOTED","CONFIRMED","MERCHANT_PAID","TOPUP_SOLD","TOPUP_ARRIVED"];
+const NOTE=["Checksum verified, amount read","Checked against your Wise balance","You approved the payment","Paid from your own Wise balance","Crypto sold, MYR sent to your own Wise","Wise balance restored"];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const id=n=>Array.from({length:n},()=>"0123456789abcdef"[Math.random()*16|0]).join("");
+function draw(o){$("pipe").innerHTML=STEPS.map((s,i)=>{const d=o.log[i];return`<li class="${d?"on":""}"><span class="dot"></span><div>${s}<small>${d?d.note:NOTE[i]}</small></div><span class="ms">${d?"+"+d.t+" ms":""}</span></li>`}).join("")}
+function mark(o,i,note){o.log[i]={t:Math.round(performance.now()-o.t0),note};if(state.cur===o)draw(o)}
+async function topup(o,force){const need0=state.wise+state.transit;
+if(!force&&need0>=TRIG){mark(o,4,"Balance "+rm(state.wise)+" is above RM 100, no top-up needed");mark(o,5,"Nothing to refill");o.topup=0;o.status="Complete";stats();return}
+const amt=Math.max(10,Math.ceil((TARGET-need0)/10)*10),c=$("coin").value,ex=$("ex").value,need=amt*(1+EXF)/(price(c)*(1-EXF));
+if(state.bal[c]<need){mark(o,4,"Not enough "+c+" on "+ex+". Add funds or pick another coin.");o.status="Top-up failed";stats();return}
+state.bal[c]-=need;state.transit+=amt;
+mark(o,4,`${ex} sold ${need.toFixed(c==="USDT"?2:6)} ${c}, withdrawing ${rm(amt)} to your Wise`);o.status="Top-up in transit";stats();
+await sleep(2800);state.transit-=amt;state.wise+=amt;o.topup=amt;
+mark(o,5,rm(amt)+" credited to your Wise (mock; a real bank transfer can take longer)");o.status="Complete";stats();makeQuote()}
+async function pay(){if(!qrInfo||state.busy)return;state.busy=true;$("go").disabled=true;$("result").innerHTML="";
+const o={id:"ord_"+id(6),merchant:qrInfo.name,myr:qrInfo.amount,log:[],status:"Paying",t0:performance.now(),topup:null};
+state.cur=o;$("idem").textContent=o.id+"  idempotency key: "+(crypto.randomUUID?crypto.randomUUID():id(16));
+mark(o,0,NOTE[0]);await sleep(300);mark(o,1,NOTE[1]);await sleep(350);mark(o,2,NOTE[2]);await sleep(500);
+state.wise-=o.myr;mark(o,3,"Wise transfer wise_"+id(7)+", "+rm(o.myr)+" to "+o.merchant);o.payMs=o.log[3].t;o.status="Paid";
+state.orders.unshift(o);state.busy=false;
+$("result").innerHTML=`<div class="msg ok">Merchant paid in ${(o.payMs/1000).toFixed(1)} s from your own Wise balance. Top-up runs in the background.</div>`;
+makeQuote();stats();topup(o,false)}
+function stats(){const c=state.orders;$("sFloat").textContent="RM 0.00";$("sWise").textContent=rm(state.wise);
+$("sVol").textContent=rm(c.reduce((a,o)=>a+o.myr,0));$("sRev").textContent=rm(c.reduce((a,o)=>a+o.myr*FEE,0));
+$("none").hidden=c.length>0;
+$("rows").innerHTML=c.map(o=>`<tr><td>${o.id}</td><td>${o.merchant}</td><td>${rm(o.myr)}</td><td>${(o.payMs/1000).toFixed(1)} s</td><td>${o.topup==null?"–":rm(o.topup)}</td><td><span class="pill${o.status==="Top-up failed"?" bad":""}">${o.status}</span></td></tr>`).join("");
+$("bals").innerHTML=`<div class="kv"><span>Wise MYR (user’s own)</span><span>${rm(state.wise)}</span></div><div class="kv"><span>MYR in transit</span><span>${rm(state.transit)}</span></div>`+Object.entries(state.bal).map(([k,v])=>`<div class="kv"><span>${k} on exchange</span><span>${v.toFixed(k==="USDT"?2:6)}</span></div>`).join("")}
+function tab(n){if(n!==1)stopCam();[1,2].forEach(i=>{$("p"+i).hidden=i!==n;$("t"+i).setAttribute("aria-selected",i===n)});if(n===2)stats()}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+document.querySelectorAll("[data-qr]").forEach(b=>b.onclick=()=>{$("qr").value=SAMPLES[b.dataset.qr];readQR()});
+$("qr").oninput=readQR;$("go").onclick=pay;
+$("manual").onclick=()=>{const o={id:"manual_"+id(4),merchant:"Manual top-up",myr:0,log:[],status:"Top-up",t0:performance.now(),payMs:0};state.orders.unshift(o);stats();topup(o,true)};
+$("coin").innerHTML=Object.keys(PX).map(c=>`<option>${c}</option>`).join("");
+
+const RT={phone:["Phone number","e.g. 012-345 6789",/^(\+?60|0)1\d{8,9}$/,"Enter a Malaysian mobile number, like 012-345 6789."],
+duitnow:["DuitNow ID","NRIC, passport or business no.",/^[A-Za-z0-9]{6,20}$/,"Enter 6 to 20 letters or digits, no spaces."],
+bank:["Bank account number","8 to 18 digits",/^\d{8,18}$/,"Enter 8 to 18 digits."],
+wise:["Wise ID","@yourname",/^@?[a-z0-9._-]{3,30}$/i,"Enter a Wise ID like @name (3 to 30 characters)."]};
+function setMode(n){[1,2,3].forEach(i=>{$("pn"+i).hidden=i!==n;$("m"+i).setAttribute("aria-pressed",i===n)});if(n!==1)stopCam();else startCam()}
+let stream=null,raf=0;
+async function startCam(){stopCam();const m=$("camMsg");
+if(!navigator.mediaDevices?.getUserMedia){m.textContent="Camera isn’t available here. Use Upload or paste instead.";return}
+if(typeof jsQR==="undefined"){m.textContent="The QR reader didn’t load. Check your connection or use Enter details.";return}
+try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});const v=$("cam");v.srcObject=stream;await v.play();v.hidden=false;m.textContent="Point the camera at the QR code.";scan()}
+catch(e){stopCam();m.textContent="Camera access was blocked. Allow it in your browser, or use Upload or paste."}}
+function scan(){const v=$("cam");if(!stream)return;
+if(v.readyState===v.HAVE_ENOUGH_DATA&&v.videoWidth){const c=$("cv"),x=c.getContext("2d",{willReadFrequently:true});c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
+const d=x.getImageData(0,0,c.width,c.height),k=jsQR(d.data,d.width,d.height);
+if(k&&k.data){stopCam();$("camMsg").textContent="QR read. Check the details below.";$("qr").value=k.data;readQR();return}}
+raf=requestAnimationFrame(scan)}
+function stopCam(){cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;$("cam").hidden=true}
+function decodeImage(b){if(typeof jsQR==="undefined"){showTarget({err:"The QR reader didn’t load. Paste the QR text or use Enter details."});return}
+const img=new Image(),u=URL.createObjectURL(b);
+img.onload=()=>{const c=$("cv"),s=Math.min(1,1600/Math.max(img.width,img.height));c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+const d=x.getImageData(0,0,c.width,c.height),k=jsQR(d.data,d.width,d.height,{inversionAttempts:"attemptBoth"});
+if(k&&k.data){$("qr").value=k.data;readQR()}else showTarget({err:"No QR code found in that image. Try a sharper, closer screenshot."})};
+img.onerror=()=>{URL.revokeObjectURL(u);showTarget({err:"That file isn’t an image we can read."})};img.src=u}
+function useDetails(){const t=$("rtype").value,[lab,,re,msg]=RT[t];let v=$("rval").value.trim();
+const norm=t==="phone"||t==="bank"?v.replace(/[\s-]/g,""):v;
+if(!re.test(norm))return showTarget({err:msg});
+const amt=Number($("ramt").value.replace(",","."));
+if(!(amt>0))return showTarget({err:"Enter an amount greater than 0."});
+const nm=$("rname").value.trim()||"Recipient";
+const acct=t==="bank"?`${$("rbank").value} ${norm}`:t==="wise"?"@"+norm.replace(/^@/,""):norm;
+showTarget({manual:true,via:"Details accepted. The recipient name is checked before real payouts.",name:nm,label:lab,acct,amount:Math.round(amt*100)/100})}
+$("m1").onclick=()=>setMode(1);$("m2").onclick=()=>setMode(2);$("m3").onclick=()=>setMode(3);
+$("pick").onclick=()=>$("file").click();$("file").onchange=e=>{const f=e.target.files[0];if(f)decodeImage(f);e.target.value=""};
+const dz=$("drop");["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("on")}));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("on")}));
+dz.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)decodeImage(f)});
+document.addEventListener("paste",e=>{if($("pn2").hidden)return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it){e.preventDefault();decodeImage(it.getAsFile())}});
+$("rtype").onchange=()=>{const r=RT[$("rtype").value];$("rlab").textContent=r[0];$("rval").placeholder=r[1];$("bankrow").hidden=$("rtype").value!=="bank"};
+$("use").onclick=useDetails;
+window.addEventListener("pagehide",stopCam);
+draw({log:[]});stats();
+</script>
+</body>
+</html>
